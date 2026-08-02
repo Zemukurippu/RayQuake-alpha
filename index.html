@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RayQuake</title>
+    <style>
+        body { font-family: "Yu Gothic", sans-serif; }
+        #status { margin-bottom: 10px; font-weight: bold; }
+        #log { background: #fff; border: 1px solid #ccc; padding: 10px; height: 400px; overflow-y: scroll; white-space: pre-wrap; }
+    </style>
+</head>
+
+<body style="text-align: left; margin: 0; padding: 10px;">
+
+<p>RayQuake v0.1</p>
+<p>リアルタイムで地震情報をお届けします。</p>
+<p>バージョン情報：v0.1-alpha1　制作日：２０２６年８月２日</p>
+<p>API: wolfx api</p>
+<p>ページ下部に利用規約およびプライバシーポリシーへのリンクがありますので、必ずお読みください。</p>
+<div id="result"></div>
+
+<h1 style="font-size: 15px;">緊急地震速報（EEW）リアルタイム受信</h1>
+<div id="status">接続状態: 未接続</div>
+<div id="log"></div>
+
+<script>
+const ws = new WebSocket("wss://ws-api.wolfx.jp/jma_eew");
+const status = document.getElementById("status");
+const log = document.getElementById("log");
+
+ws.onopen = () => {
+  status.textContent = "接続状態: 接続しました";
+  addLog("WebSocket 接続成功");
+};
+
+ws.onmessage = (event) => {
+  try {
+    const data = JSON.parse(event.data);
+    addLog(formatEEW(data));
+  } catch {
+    addLog("受信: " + event.data);
+  }
+};
+
+ws.onerror = (err) => {
+  status.textContent = "接続状態: エラー発生";
+  addLog("エラー: " + err);
+};
+
+ws.onclose = () => {
+  status.textContent = "接続状態: 接続が閉じられました";
+  addLog("WebSocket 接続終了");
+};
+
+function addLog(text) {
+  log.textContent += text + "\n\n";
+  log.scrollTop = log.scrollHeight;
+}
+
+function formatEEW(d) {
+  // いずれかの値が undefined の場合は表示しない
+  if (
+    d.isWarn === undefined ||
+    d.AnnouncedTime === undefined ||
+    d.Hypocenter === undefined ||
+    d.Depth === undefined ||
+    d.Magunitude === undefined ||
+    d.MaxIntensity === undefined ||
+    d.isFinal === undefined
+  ) {
+    return "";  // 空文字を返して addLog で何も表示されない
+  }
+  
+function formatEEW(d) {
+  // WarnArea の整形
+  let warnText = "";
+  if (Array.isArray(d.WarnArea) && d.WarnArea.length > 0) {
+    warnText = d.WarnArea
+      .map(area => {
+        const chiiki = area.Chiiki ?? "地域不明";
+        const cities = area.Shichoson?.join(", ") ?? "市町村情報なし";
+        return `警報地域: ${chiiki}\n市町村: ${cities}`;
+      })
+      .join("\n");
+  } else {
+    warnText = "警報地域: 情報なし";
+  }
+
+  // EEW 本体のテキストに警報地域を追加して返す
+  return (
+    "【緊急地震速報を受信しました】\n" +
+    (d.isWarn ? "警報" : "予報") + "\n" +
+    "発表時刻: " + d.AnnouncedTime + "\n" +
+    "震源地: " + d.Hypocenter + "\n" +
+    "深さ: " + d.Depth + "km\n" +
+    "規模: " + (d.Magnitude ?? d.Magunitude) + "\n" +
+    "推定最大震度: " + d.MaxIntensity + "\n" +
+    "最終報: " + (d.isFinal ? "はい" : "いいえ") + "\n" +
+    "\n" +
+    warnText + "\n"
+  );
+}
+
+}
+
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>RayQuake v0.0-1</title>
+</head>
+<body>
+
+<h1>RayQuake v0.0-1</h1>
+
+<p>
+    <a href="Terms of Use and Privacy Policy/RayQuake Terms of Use and Privacy Policy v0.1-1.html">
+        ＊必ずお読みください＊　利用規約・プライバシーポリシーへ
+    </a>
+</p>
+
+</body>
+</html>
